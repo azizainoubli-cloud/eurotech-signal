@@ -1160,6 +1160,10 @@
 "event":"AI Act becomes generally applicable, including transparency rules"
 },
 {
+"date":"2026-10-19",
+"event":"First harmonised standard (EN 18286:2026, quality management) referenced in the OJ via Implementing Decision (EU) 2026/2274"
+},
+{
 "date":"2026-12-02",
 "event":"New prohibition on AI generating non-consensual sexual content/CSAM applies; Art. 50(2) marking deadline for generative AI systems placed on the market before 2 Aug 2026"
 },
@@ -1229,14 +1233,23 @@
 "published":null,
 "level":5,
 "retrieved":"2026-11-09"
+},
+{
+"title":"First harmonised standard supporting the AI Act published in the Official Journal",
+"url":"https://digital-strategy.ec.europa.eu/en/library/first-harmonised-standard-supporting-ai-act-published-official-journal",
+"institution":"European Commission (DG CNECT)",
+"type":"official",
+"published":"2026-10-19",
+"level":1,
+"retrieved":"2026-12-01"
 }
 ],
 "unverified_fields":[],
 "retrieved":"2026-11-09",
-"last_verified":"2026-11-09",
-"record_updated":"2026-11-09T23:30:00Z",
+"last_verified":"2026-12-01",
+"record_updated":"2026-12-01T10:15:33.307Z",
 "verification":"verified",
-"version":1
+"version":2
 },
 {
 "id":"data-act",
