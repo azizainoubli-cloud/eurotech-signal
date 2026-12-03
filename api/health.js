@@ -4,7 +4,7 @@
 
 import { loadData } from './_lib/data.mjs';
 import { provider } from './_lib/agent.mjs';
-import { checkGemini } from './_lib/gemini.mjs';
+import { checkGemini, probeGemini, FREE_MODELS } from './_lib/gemini.mjs';
 
 export default async function handler(req, res) {
   res.setHeader('cache-control', 'no-store');
@@ -12,6 +12,9 @@ export default async function handler(req, res) {
   const out = { ai_configured: Boolean(ai), provider: ai ? ai.name : null, model: ai ? ai.model : null };
   if (ai && ai.name === 'gemini') {
     try { out.ai_check = await checkGemini(ai.apiKey, ai.model); } catch (e) { out.ai_check = { ok: false, error: e.message }; }
+    // ?probe=1 sends one tiny request per free model (a few tokens each) to show which ones answer
+    const probe = req.query ? req.query.probe : new URL(req.url, 'http://x').searchParams.get('probe');
+    if (probe === '1') out.probe = await probeGemini(ai.apiKey, [...new Set([ai.model, ...FREE_MODELS])]);
   }
   try {
     const d = await loadData();

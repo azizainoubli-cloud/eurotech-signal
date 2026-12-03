@@ -230,5 +230,22 @@ await test('Gemini: free-quota error gives a clear message', async () => {
   } finally { globalThis.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
 });
 
+await test('Gemini: a model with no free quota is skipped automatically', async () => {
+  process.env.GEMINI_API_KEY = 'g-key';
+  const realFetch = globalThis.fetch; const tried = [];
+  globalThis.fetch = async (url) => {
+    const m = String(url).match(/models\/([^:]+):/)[1]; tried.push(m);
+    if (m === 'gemini-flash-latest') return new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 0, model: gemini-x' } }), { status: 429 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Answer from ' + m }] } }] }), { status: 200 });
+  };
+  try {
+    const res = mockRes();
+    await handler({ method: 'POST', headers: { origin: 'https://www.techcapintelligence.com', 'x-forwarded-for': '7.7.7.7' }, body: { question: 'x' } }, res);
+    assert.equal(res.code, 200, JSON.stringify(res.body));
+    assert.deepEqual(tried, ['gemini-flash-latest', 'gemini-2.5-flash']);
+    assert.equal(res.body.answer, 'Answer from gemini-2.5-flash');
+  } finally { globalThis.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
