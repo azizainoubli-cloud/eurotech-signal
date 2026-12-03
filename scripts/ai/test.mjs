@@ -142,7 +142,7 @@ await test('loop stops after 6 steps and forces a written answer', async () => {
 console.log('HTTP endpoint (real request format, Claude API replaced by a stub)');
 const mockRes = () => { const r = { headers: {}, code: 0, body: null, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, getHeader(k) { return this.headers[k.toLowerCase()]; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; } }; return r; };
 await test('missing API key → 503, no AI call', async () => {
-  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.ANTHROPIC_API_KEY; delete process.env.GEMINI_API_KEY;
   const res = mockRes();
   await handler({ method: 'POST', headers: { origin: 'https://www.techcapintelligence.com' }, body: { question: 'hi' } }, res);
   assert.equal(res.code, 503);
@@ -188,6 +188,46 @@ await test('rate limit kicks in', () => {
   for (let i = 0; i < 25; i++) r = rateLimit('9.9.9.9', t);
   assert.equal(r.ok, false);
   assert.equal(rateLimit('9.9.9.9', t + 3600_001).ok, true);
+});
+
+console.log('Free option: Google Gemini (API replaced by a stub)');
+await test('Gemini: request format, tool call round-trip, thought signature replayed, key in header only', async () => {
+  delete process.env.ANTHROPIC_API_KEY; process.env.GEMINI_API_KEY = 'g-key';
+  const realFetch = globalThis.fetch; const sent = [];
+  globalThis.fetch = async (url, opts) => {
+    const body = JSON.parse(opts.body); sent.push({ url: String(url), headers: opts.headers, body });
+    const reply = sent.length === 1
+      ? { candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'funding_stats', args: { years: [2026], countries: ['France'] } }, thoughtSignature: 'SIG123' }] } }], usageMetadata: { promptTokenCount: 5 } }
+      : { candidates: [{ content: { role: 'model', parts: [{ text: 'France total computed.' }] }, finishReason: 'STOP' }] };
+    return new Response(JSON.stringify(reply), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const res = mockRes();
+    await handler({ method: 'POST', headers: { origin: 'https://www.techcapintelligence.com', 'x-forwarded-for': '5.5.5.5' }, body: { question: 'France 2026?' } }, res);
+    assert.equal(res.code, 200, JSON.stringify(res.body));
+    assert.ok(sent[0].url.includes('/models/gemini-flash-latest:generateContent'));
+    assert.ok(!sent[0].url.includes('g-key'), 'key not in URL');
+    assert.equal(sent[0].headers['x-goog-api-key'], 'g-key');
+    assert.equal(sent[0].body.tools[0].functionDeclarations.length, 5);
+    assert.ok(!sent[0].body.tools[0].functionDeclarations.find((d) => d.name === 'dataset_info').parameters, 'empty schema omitted');
+    const turn2 = sent[1].body.contents;
+    assert.equal(turn2[1].role, 'model'); assert.equal(turn2[1].parts[0].thoughtSignature, 'SIG123');
+    const fr = turn2[2].parts[0].functionResponse;
+    assert.equal(fr.name, 'funding_stats');
+    assert.equal(fr.response.result.totals.rounds, fundingStats(data, { years: [2026], countries: ['France'] }).result.totals.rounds);
+    assert.equal(res.body.answer, 'France total computed.');
+    assert.equal(res.body.grounded, true);
+  } finally { globalThis.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
+});
+await test('Gemini: free-quota error gives a clear message', async () => {
+  process.env.GEMINI_API_KEY = 'g-key';
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'quota' } }), { status: 429 });
+  try {
+    const res = mockRes();
+    await handler({ method: 'POST', headers: { origin: 'https://www.techcapintelligence.com', 'x-forwarded-for': '6.6.6.6' }, body: { question: 'x' } }, res);
+    assert.equal(res.code, 503); assert.ok(res.body.error.includes('free usage limit'));
+  } finally { globalThis.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
