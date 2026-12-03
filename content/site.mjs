@@ -21,6 +21,10 @@ export const config = {
   // Cookieless visitor counts. Create a free account at https://www.goatcounter.com, then put its code here
   // (the part before .goatcounter.com, e.g. 'techcap'). Empty = no analytics at all.
   analytics: { goatcounter: '' },
+  // TechCap AI research assistant (site/ai.html). See AI_SETUP.md.
+  //   endpoint: address of the TechCap AI server, e.g. 'https://techcap-ai.vercel.app/api/ask'. Empty = not set up yet.
+  //   inMenu:   true adds "TechCap AI" to the menu and the sitemap. Leave false until the server is set up and tested.
+  ai: { endpoint: '', inMenu: false },
   // Weekly Roundup newsletter, used as the early-access sign-up.
   newsletterUrl: 'https://azizas-newsletter-11fef7.beehiiv.com/',
   founder: {
@@ -35,6 +39,7 @@ export const config = {
 // Main menu. `short` is what the header shows; `label` is the full name used in the footer.
 // The live dashboard is always the first, highlighted item in the header (see scripts/site/components.mjs).
 export const nav = [
+  ...(config.ai && config.ai.inMenu ? [{ href: 'ai.html', label: 'TechCap AI research assistant', short: 'TechCap AI' }] : []),
   { href: 'platform.html', label: 'European Tech Intelligence Platform', short: 'Platform' },
   { href: 'research.html', label: 'Research & Insights', short: 'Research' },
   { href: 'engagement.html', label: 'Ecosystem Engagement', short: 'Engagement' },
