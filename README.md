@@ -60,4 +60,4 @@ To add a platform module, a service or an audience, add an entry to the matching
 
 ## TechCap AI (research assistant, beta)
 
-`site/ai.html` lets visitors ask questions about European funding in plain language. A small server function on Vercel (`api/`) runs every calculation in code on `site/data/*.json` and uses the Claude API only to choose queries and explain the results; each answer shows its source, data date, records analysed, limitations and links. Nothing changes on the public site until `config.ai` in `content/site.mjs` is set. Setup, costs and file list: [AI_SETUP.md](AI_SETUP.md). Tests: `node scripts/ai/test.mjs`.
+`site/ai.html` lets visitors ask questions about European funding in plain language. A small server function on Vercel (`api/`) runs every calculation in code on `site/data/*.json` and uses an AI model (Google Gemini free tier, or Claude) only to choose queries and explain the results; each answer shows its source, data date, records analysed, limitations and links. Nothing changes on the public site until `config.ai` in `content/site.mjs` is set. Setup, costs and file list: [AI_SETUP.md](AI_SETUP.md). Tests: `node scripts/ai/test.mjs`.

@@ -1,8 +1,16 @@
-// TechCap AI — runs one question: Claude chooses tool calls, the server executes them on the
+// TechCap AI — runs one question: the AI chooses tool calls, the server executes them on the
 // database, Claude writes the answer from the results. The API key never leaves the server.
 
 import { TOOLS, runTool, buildEvidence, collectUrls, stripUnknownLinks } from './tools.mjs';
 import { systemPrompt } from './prompt.mjs';
+import { callGemini } from './gemini.mjs';
+
+// Which AI answers: Claude if an Anthropic key is set, otherwise Google Gemini (free tier).
+export function provider(env = process.env) {
+  if (env.ANTHROPIC_API_KEY) return { name: 'claude', apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', llm: callClaude };
+  if (env.GEMINI_API_KEY) return { name: 'gemini', apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || 'gemini-flash-latest', llm: callGemini };
+  return null;
+}
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const MAX_STEPS = 6;
@@ -16,7 +24,7 @@ export async function callClaude({ apiKey, model, system, messages, tools, toolC
       model, max_tokens: maxTokens,
       // cache the long, unchanging part (instructions + tool schemas) to cut cost on repeat calls
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-      tools, messages,
+      tools, messages: messages.map((m) => ({ role: m.role, content: m.content })),
       ...(toolChoice ? { tool_choice: toolChoice } : {}),
     }),
   });
@@ -44,7 +52,7 @@ export async function answer({ data, history, apiKey, model, llm = callClaude })
     const uses = (res.content || []).filter((b) => b.type === 'tool_use');
     text = (res.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
     if (!uses.length || res.stop_reason !== 'tool_use') break;
-    messages.push({ role: 'assistant', content: res.content });
+    messages.push({ role: 'assistant', content: res.content, ...(res._raw ? { _raw: res._raw } : {}) });
     const results = uses.map((u) => {
       const r = runTool(data, u.name, u.input);
       calls.push({ name: u.name, input: u.input || {}, ok: r.ok, content: r.content, rows: r.rows });
