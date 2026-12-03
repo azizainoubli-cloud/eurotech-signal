@@ -8,13 +8,13 @@ jobs:
     steps:
       - name: Find the deployment and test it
         run: |
-          for host in eurotech-signal.vercel.app eurotech-signal-aziza-inoubli.vercel.app eurotech-signal-git-main-aziza-inoubli.vercel.app; do
+          for host in eurotech-signal.vercel.app; do
             echo "=== $host /api/health"
-            curl -s -m 30 -w "\nHTTP %{http_code}\n" "https://$host/api/health" | head -c 1500; echo
+            curl -s -m 30 -w "\nHTTP %{http_code}\n" "https://$host/api/health?probe=1" | head -c 1500; echo
           done
-          for host in eurotech-signal.vercel.app eurotech-signal-aziza-inoubli.vercel.app; do
+          for host in eurotech-signal.vercel.app; do
             for q in "Which European countries attracted the most VC funding in 2026?" "Which investors are most active in European deeptech?" "How has Series B funding evolved over the last three years?"; do
-              echo "=== $host ASK: $q"
+              sleep 15; echo "=== $host ASK: $q"
               curl -s -m 90 -w "\nHTTP %{http_code}\n" -X POST "https://$host/api/ask" -H "content-type: application/json" -H "origin: https://www.techcapintelligence.com" \
                 -d "{\"question\": \"$q\"}" | python3 -c "import sys,json
           raw=sys.stdin.read(); body,_,code=raw.rpartition('\nHTTP ')
