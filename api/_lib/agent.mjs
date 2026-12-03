@@ -4,10 +4,12 @@
 import { TOOLS, runTool, buildEvidence, collectUrls, stripUnknownLinks } from './tools.mjs';
 import { systemPrompt } from './prompt.mjs';
 import { callGemini } from './gemini.mjs';
+import { callMistral } from './mistral.mjs';
 
-// Which AI answers: Claude if an Anthropic key is set, otherwise Google Gemini (free tier).
+// Which AI answers: Claude (paid) if its key is set, then Mistral (free Experiment plan), then Gemini.
 export function provider(env = process.env) {
   if (env.ANTHROPIC_API_KEY) return { name: 'claude', apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', llm: callClaude };
+  if (env.MISTRAL_API_KEY) return { name: 'mistral', apiKey: env.MISTRAL_API_KEY, model: env.MISTRAL_MODEL || 'mistral-small-latest', llm: callMistral };
   if (env.GEMINI_API_KEY) return { name: 'gemini', apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || 'gemini-flash-latest', llm: callGemini };
   return null;
 }

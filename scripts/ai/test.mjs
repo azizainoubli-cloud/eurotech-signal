@@ -142,7 +142,7 @@ await test('loop stops after 6 steps and forces a written answer', async () => {
 console.log('HTTP endpoint (real request format, Claude API replaced by a stub)');
 const mockRes = () => { const r = { headers: {}, code: 0, body: null, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, getHeader(k) { return this.headers[k.toLowerCase()]; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; } }; return r; };
 await test('missing API key → 503, no AI call', async () => {
-  delete process.env.ANTHROPIC_API_KEY; delete process.env.GEMINI_API_KEY;
+  delete process.env.ANTHROPIC_API_KEY; delete process.env.GEMINI_API_KEY; delete process.env.MISTRAL_API_KEY;
   const res = mockRes();
   await handler({ method: 'POST', headers: { origin: 'https://www.techcapintelligence.com' }, body: { question: 'hi' } }, res);
   assert.equal(res.code, 503);
@@ -245,6 +245,37 @@ await test('Gemini: a model with no free quota is skipped automatically', async 
     assert.deepEqual(tried, ['gemini-flash-latest', 'gemini-2.5-flash']);
     assert.equal(res.body.answer, 'Answer from gemini-2.5-flash');
   } finally { globalThis.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
+});
+
+console.log('Free option: Mistral (API replaced by a stub)');
+await test('Mistral: OpenAI-style request, tool call round-trip, key in header, retries once on 429', async () => {
+  delete process.env.ANTHROPIC_API_KEY; process.env.MISTRAL_API_KEY = 'm-key'; process.env.GEMINI_API_KEY = 'ignored';
+  const realFetch = globalThis.fetch; const sent = []; let first429 = true;
+  globalThis.fetch = async (url, opts) => {
+    const body = JSON.parse(opts.body); sent.push({ url: String(url), headers: opts.headers, body });
+    if (first429) { first429 = false; return new Response(JSON.stringify({ message: 'Requests rate limit exceeded' }), { status: 429 }); }
+    const toolTurn = !body.messages.some((m) => m.role === 'tool');
+    const reply = toolTurn
+      ? { choices: [{ message: { role: 'assistant', content: '', tool_calls: [{ id: 'abc123XYZ', type: 'function', function: { name: 'list_rounds', arguments: '{"countries":["France"],"sectors":["AI"],"limit":3}' } }] }, finish_reason: 'tool_calls' }], usage: { prompt_tokens: 9, completion_tokens: 3 } }
+      : { choices: [{ message: { role: 'assistant', content: 'Here are the largest French AI rounds.' }, finish_reason: 'stop' }] };
+    return new Response(JSON.stringify(reply), { status: 200 });
+  };
+  try {
+    const res = mockRes();
+    await handler({ method: 'POST', headers: { origin: 'https://www.techcapintelligence.com', 'x-forwarded-for': '8.8.8.8' }, body: { question: 'Biggest French AI rounds?' } }, res);
+    assert.equal(res.code, 200, JSON.stringify(res.body));
+    assert.equal(sent[0].url, 'https://api.mistral.ai/v1/chat/completions');
+    assert.equal(sent[0].headers.authorization, 'Bearer m-key');
+    assert.equal(sent[0].body.model, 'mistral-small-latest');
+    assert.equal(sent[0].body.messages[0].role, 'system');
+    assert.equal(sent[0].body.tools.length, 5);
+    const last = sent.at(-1).body.messages;
+    assert.equal(last.at(-2).tool_calls[0].id, 'abc123XYZ');
+    assert.equal(last.at(-1).role, 'tool'); assert.equal(last.at(-1).tool_call_id, 'abc123XYZ'); assert.equal(last.at(-1).name, 'list_rounds');
+    assert.equal(JSON.parse(last.at(-1).content).rounds.length, 3);
+    assert.equal(res.body.answer, 'Here are the largest French AI rounds.');
+    assert.equal(res.body.evidence.rounds.length, 3);
+  } finally { globalThis.fetch = realFetch; delete process.env.MISTRAL_API_KEY; delete process.env.GEMINI_API_KEY; }
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

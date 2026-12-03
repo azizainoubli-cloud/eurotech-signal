@@ -5,15 +5,15 @@ TechCap AI is the research assistant at `site/ai.html`. It answers questions abo
 ## How it works
 
 ```
-Visitor's browser                Small server (Vercel)                      Google Gemini (free)
-site/ai.html  ── question ──▶   api/ask.js                                 or Claude API (paid)
-(GitHub Pages)                   1. sends the question to Claude  ───────▶  chooses which
+Visitor's browser                Small server (Vercel)                      Mistral (free) or
+site/ai.html  ── question ──▶   api/ask.js                                 Claude (paid)
+(GitHub Pages)                   1. sends the question to the AI  ───────▶  chooses which
                                                                             database queries to run
                                  2. runs those queries in code on   ◀───────
                                     site/data/*.json (same data as
                                     the dashboard)
                                  3. sends the computed results     ───────▶  writes the answer
-                                    back to Claude                            from those results
+                                    back to the AI                            from those results
               ◀── answer + ──    4. adds the evidence (source, date, ◀──────
                   evidence          records analysed, links), removes
                                     any link that was not in the data
@@ -41,17 +41,19 @@ site/ai.html  ── question ──▶   api/ask.js                            
 
 ## One-time setup (about 20 minutes)
 
-### 1. AI key: free option (Google Gemini) or paid option (Claude)
+### 1. AI key: free option (Mistral) or paid option (Claude)
 
-TechCap AI works with either. If both keys are set, Claude is used.
+TechCap AI uses the first key it finds: Claude, then Mistral, then Gemini.
 
-**Free: Google Gemini** (no card needed)
-1. Go to https://aistudio.google.com/apikey and sign in with a Google account (e.g. techcapintelligence@gmail.com).
-2. Click **Create API key** and copy it.
-3. In Vercel, add the variable `GEMINI_API_KEY` with this key (step 2 below).
-- Free-tier limits apply (requests per minute and per day, shown in AI Studio). When they are reached, visitors see "free usage limit reached, try again later". Nothing is ever charged unless you add billing in AI Studio.
-- On Google's free tier, prompts may be used by Google to improve its products. The questions concern public funding data, but do not use it for confidential client work.
-- Optional: `GEMINI_MODEL` to choose another Gemini model (default `gemini-flash-latest`). `/api/health` checks the key and lists the Flash models available.
+**Free: Mistral** (French, no card needed, only a phone number)
+1. Go to https://console.mistral.ai and create an account (e.g. techcapintelligence@gmail.com).
+2. Choose the free **Experiment** plan and verify your phone number.
+3. **API keys** → **Create new key** → copy it.
+4. In Vercel, add the variable `MISTRAL_API_KEY` with this key (step 2 below). Optional: `MISTRAL_MODEL` (default `mistral-small-latest`).
+- Limits: about 1 request per second and a monthly token allowance; the server waits and retries when needed. Nothing is ever charged on the Experiment plan.
+- On the Experiment plan, Mistral may use requests to train its models (opt-out toggle in the Mistral admin panel). Fine for questions about public funding data; not for confidential client work.
+
+**Not recommended: Google Gemini free tier.** Google's terms require its paid service for apps used by people in the EU, UK or Switzerland, and the free quota showed 0 on this account. The code still supports `GEMINI_API_KEY` for a paid Gemini account.
 
 **Paid: Claude (Anthropic)**, better answer quality
 1. Go to https://console.anthropic.com and sign in.
@@ -66,12 +68,12 @@ Keep keys private: never in the website, GitHub, an email or a chat.
 1. Go to https://vercel.com/signup → **Continue with GitHub** (the account that owns `eurotech-signal`).
 2. **Add New… → Project** → import **azizainoubli-cloud/eurotech-signal**.
 3. Project name: `techcap-ai`. Framework preset: **Other**. Leave the build settings as they are (the repository's `vercel.json` sets them).
-4. Open **Environment Variables** and add `GEMINI_API_KEY` (free) or `ANTHROPIC_API_KEY` (paid) with the key from step 1.
+4. Open **Environment Variables** and add `MISTRAL_API_KEY` (free) or `ANTHROPIC_API_KEY` (paid) with the key from step 1.
 5. Click **Deploy**. After about a minute you get an address like `https://techcap-ai.vercel.app`.
 
 ### 3. Check it
 
-1. Open `https://techcap-ai.vercel.app/api/health`. You should see `"ai_configured": true` (and for Gemini `"ai_check": {"ok": true}`) and `"data_loaded": true` with the number of rounds.
+1. Open `https://techcap-ai.vercel.app/api/health`. You should see `"ai_configured": true` and `"ai_check": {"ok": true}` and `"data_loaded": true` with the number of rounds.
 2. Open `https://techcap-ai.vercel.app/ai.html` and ask a suggested question. This version is private in practice (not linked anywhere).
 
 ### 4. Put it on techcapintelligence.com
@@ -88,7 +90,7 @@ Commit to `main`. The site rebuilds, "TechCap AI" appears in the menu, and the p
 
 | Item | Cost |
 | --- | --- |
-| Google Gemini free tier | $0, within Google's daily and per-minute limits |
+| Mistral Experiment plan | $0, within Mistral's free limits |
 | Claude Sonnet 5.5 | about $0.03–0.08 per question (2–6 database steps). 1,000 questions ≈ $30–80. |
 | Claude Haiku 5.5 (if you switch `ANTHROPIC_MODEL`) | roughly 10–20× cheaper, slightly weaker reasoning |
 | Vercel Hobby | free; **personal / non-commercial use only**. Move to Vercel's paid Pro plan before charging for TechCap AI (Phase 3). |
@@ -97,7 +99,7 @@ Commit to `main`. The site rebuilds, "TechCap AI" appears in the menu, and the p
 ## Protection against abuse
 
 - Only techcapintelligence.com, the GitHub Pages address and the Vercel address itself may call the server (`ALLOWED_ORIGINS` to change the list).
-- 20 questions per hour per visitor (`RATE_LIMIT_PER_HOUR`). This is per server instance, so treat it as a speed bump; the hard cap is the Gemini free quota (nothing is charged) or, with Claude, the Anthropic monthly spend limit.
+- 20 questions per hour per visitor (`RATE_LIMIT_PER_HOUR`). This is per server instance, so treat it as a speed bump; the hard cap is the Mistral free allowance (nothing is charged) or, with Claude, the Anthropic monthly spend limit.
 - Questions are limited to 1,500 characters and 8 previous messages.
 
 ## Known limitations (Phase 1)

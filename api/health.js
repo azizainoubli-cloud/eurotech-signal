@@ -5,11 +5,15 @@
 import { loadData } from './_lib/data.mjs';
 import { provider } from './_lib/agent.mjs';
 import { checkGemini, probeGemini, FREE_MODELS } from './_lib/gemini.mjs';
+import { checkMistral } from './_lib/mistral.mjs';
 
 export default async function handler(req, res) {
   res.setHeader('cache-control', 'no-store');
   const ai = provider();
   const out = { ai_configured: Boolean(ai), provider: ai ? ai.name : null, model: ai ? ai.model : null };
+  if (ai && ai.name === 'mistral') {
+    try { out.ai_check = await checkMistral(ai.apiKey, ai.model); } catch (e) { out.ai_check = { ok: false, error: e.message }; }
+  }
   if (ai && ai.name === 'gemini') {
     try { out.ai_check = await checkGemini(ai.apiKey, ai.model); } catch (e) { out.ai_check = { ok: false, error: e.message }; }
     // ?probe=1 sends one tiny request per free model (a few tokens each) to show which ones answer
