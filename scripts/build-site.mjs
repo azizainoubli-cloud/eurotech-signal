@@ -318,20 +318,27 @@ for (const [file, page, fn] of pages) writeFileSync(join(site, file), render(fil
 
 // The dashboard and Policy & Capital are hand-written pages: give them the same header as the rest of the site.
 const HEAD_RX = /<!-- shared-header -->[\s\S]*?<!-- \/shared-header -->/;
-for (const file of ['dashboard.html', 'policy.html']) {
+for (const file of ['dashboard.html', 'policy.html', 'ai.html']) {
   const path = join(site, file);
   let html = readFileSync(path, 'utf8');
   if (!HEAD_RX.test(html)) { console.warn(`${file}: no shared-header marker, header not updated`); continue; }
   html = html.replace(HEAD_RX, `<!-- shared-header -->\n${c.header({ nav, file }).trim()}\n<!-- /shared-header -->`);
   const gc = config.analytics && config.analytics.goatcounter;
   html = html.replace(/<html lang="en"[^>]*>/, `<html lang="en"${gc ? ` data-goatcounter="${esc(gc)}"` : ''}>`);
+  if (file === 'ai.html') {
+    const ai = config.ai || {};
+    html = html.replace(/<meta name="techcap-ai-endpoint" content="[^"]*">/, `<meta name="techcap-ai-endpoint" content="${esc(ai.endpoint || '')}">`);
+    // keep the page out of search engines until it is switched on
+    html = html.replace(/\n<meta name="robots" content="noindex">/, '');
+    if (!ai.inMenu) html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">');
+  }
   writeFileSync(path, html);
 }
 
 const lastmod = new Date().toISOString().slice(0, 10);
 writeFileSync(
   join(site, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...pages.map((p) => p[0]), 'dashboard.html', 'policy.html']
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...pages.map((p) => p[0]), 'dashboard.html', 'policy.html', ...(config.ai && config.ai.inMenu ? ['ai.html'] : [])]
     .map((f) => `  <url><loc>${config.baseUrl}${f === 'index.html' ? '' : f}</loc><lastmod>${lastmod}</lastmod></url>`)
     .join('\n')}\n</urlset>\n`,
 );

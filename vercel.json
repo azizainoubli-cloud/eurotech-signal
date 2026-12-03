@@ -3,5 +3,9 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "node scripts/build-site.mjs",
-  "outputDirectory": "site"
+  "outputDirectory": "site",
+  "functions": {
+    "api/ask.js": { "maxDuration": 60, "includeFiles": "site/data/*.json" },
+    "api/health.js": { "maxDuration": 15, "includeFiles": "site/data/*.json" }
+  }
 }

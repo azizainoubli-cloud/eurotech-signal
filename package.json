@@ -1,0 +1,11 @@
+{
+  "name": "techcap-intelligence",
+  "private": true,
+  "type": "module",
+  "description": "TechCap Intelligence public site, funding dashboard and TechCap AI. No dependencies.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "test:ai": "node scripts/ai/test.mjs"
+  }
+}
