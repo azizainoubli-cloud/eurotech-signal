@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T12:31:19.929Z",
+ "updated": "2026-12-22T01:19:02.736Z",
  "years": {
   "2021": 4831,
   "2022": 4964,
@@ -16,7 +16,7 @@
   "2025": 0,
   "2026": 141
  },
- "api_calls": 440,
+ "api_calls": 231,
  "source": "Tech.eu Funding Explorer (CC BY 4.0) plus the daily multi-source scan",
  "source_url": "https://funding.tech.eu",
  "excluded": [
